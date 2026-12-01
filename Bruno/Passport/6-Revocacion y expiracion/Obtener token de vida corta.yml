@@ -1,0 +1,31 @@
+info:
+  name: Obtener token de vida corta
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/oauth/token"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: client_credentials
+      - name: client_id
+        value: "{{client_id}}"
+      - name: client_secret
+        value: "{{client_secret}}"
+      - name: scope
+        value: estudiantes:read
+
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setEnvVar("token_corto", res.body.access_token);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

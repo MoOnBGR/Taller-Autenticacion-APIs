@@ -1,0 +1,7 @@
+info:
+  name: 3-Casos de error
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
