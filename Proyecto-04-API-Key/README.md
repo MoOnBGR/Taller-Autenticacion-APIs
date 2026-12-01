@@ -1,59 +1,126 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Proyecto 04 — API Key (`api-academica-apikey`)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST de gestión académica (Laravel 12) cuyo acceso se controla mediante **API Key**.
+Escenario: un sistema externo consulta la información académica; cada aplicación integradora
+tiene su propia clave, que se puede desactivar.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 o superior con extensiones `pdo_pgsql`, `pgsql`, `openssl`, `mbstring`, `curl`, `fileinfo`
+- Composer
+- PostgreSQL 14+ con la base `auth_apikey`
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalación
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+cd Proyecto-04-API-Key
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Learning Laravel
+Editar `.env` con los datos de la base de datos:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=auth_apikey
+DB_USERNAME=postgres
+DB_PASSWORD=<contraseña local>
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+php artisan migrate --seed
+php artisan serve --port=8004
+```
 
-## Laravel Sponsors
+La API queda en `http://127.0.0.1:8004/api`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Cómo se genera, usa y revoca la API Key
 
-### Premium Partners
+**Generar** (la clave se muestra una sola vez en consola):
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+php artisan apiclient:create "Sistema Biblioteca"
+```
 
-## Contributing
+La clave tiene 64 caracteres aleatorios (`Str::random(64)`). En la base de datos solo se
+guarda su hash `SHA-256`; no se puede recuperar.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**Usar** (siempre por HTTPS fuera del entorno local):
 
-## Code of Conduct
+```http
+GET /api/materias
+X-API-Key: <clave>
+Accept: application/json
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**Desactivar / reactivar:**
 
-## Security Vulnerabilities
+```bash
+php artisan apiclient:disable 1
+php artisan apiclient:disable 1 --enable
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Rutas
 
-## License
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/` | Público | Página de bienvenida de Laravel |
+| GET | `/api/status` | Público | Comprobación de que la API responde |
+| GET | `/api/me` | API Key | Identidad de la aplicación autenticada |
+| GET | `/api/materias` | API Key | Listar materias |
+| GET | `/api/estudiantes` | API Key | Listar estudiantes |
+| GET | `/api/estudiantes/{id}` | API Key | Consultar un estudiante |
+| POST | `/api/estudiantes` | API Key | Registrar un estudiante |
+| GET | `/api/matriculas` | API Key | Listar matrículas |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+`login` y `logout` no existen como rutas: la API Key identifica a una aplicación, no a una
+persona. El equivalente de *login* es `apiclient:create` y el de *logout* es `apiclient:disable`.
+
+## Códigos de respuesta
+
+| Código | Cuándo |
+|---|---|
+| 200 / 201 | Consulta correcta / estudiante creado |
+| 401 | Falta el encabezado `X-API-Key`, la clave no existe o está desactivada |
+| 404 | Recurso inexistente |
+| 422 | Error de validación |
+| 429 | Se superó el límite de solicitudes |
+
+## Medidas de seguridad
+
+- Clave aleatoria de 64 caracteres; solo se guarda el hash SHA-256 y se muestra una única vez.
+- El hash está oculto en el modelo (`$hidden`), así que ninguna respuesta lo devuelve.
+- Middleware propio `ValidateApiKey` (`app/Http/Middleware`), registrado con el alias `api.key`.
+- Clave inexistente, incorrecta o desactivada → 401 con el mismo mensaje (no revela cuál fue el caso).
+- Rate limiting: 120 solicitudes/min por IP y 60 solicitudes/min por API Key.
+- Registro de uso (cliente, método, ruta, IP) sin guardar la clave ni el encabezado en los logs; se actualiza `ultimo_uso_at`.
+- Secretos solo en `.env` (no se sube a Git); `.env.example` sin valores sensibles.
+- La API Key debe enviarse siempre por HTTPS.
+
+## Pruebas
+
+La colección de Bruno está en `Bruno/API-Key/` y su exportación en
+`Bruno/API-Key.postman_collection.json`. Las capturas están en
+`Comparacion/Evidencias/apikey/`.
+
+| Prueba | Resultado esperado |
+|---|---|
+| `/materias` con clave válida | 200 |
+| `/materias` sin encabezado | 401 |
+| `/materias` con clave incorrecta | 401 |
+| Desactivar la clave y repetir | 401 |
+| Clave de otra aplicación | 200 (y la clave desactivada sigue en 401) |
+| `/` y `/api/status` sin clave | 200 |
+| `/me` con clave válida | 200, sin la clave en la respuesta |
+| `POST /estudiantes` válido / inválido | 201 / 422 |
+
+## Decisiones técnicas
+
+- Se usa Laravel 12 por acuerdo del equipo (Laravel 11 tiene advisories de seguridad); el enunciado permite justificar la diferencia con Laravel 13.
+- El proyecto vive en `Proyecto-04-API-Key/` y se identifica como `api-academica-apikey` (`APP_NAME` y nombre en `composer.json`).
+- No se instaló Sanctum: se registró `routes/api.php` a mano en `bootstrap/app.php` para no mezclar guards.
+- Se protegen todas las rutas académicas (no solo `/materias`) para cumplir con la regla de proteger la información académica.
+- SHA-256 es suficiente para el hash porque la clave ya es aleatoria y de alta entropía; no hace falta un hash lento como bcrypt.

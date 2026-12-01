@@ -1,0 +1,16 @@
+info:
+  name: Estudiantes_sin_API_Key
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: http://localhost:8004/api/estudiantes
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
