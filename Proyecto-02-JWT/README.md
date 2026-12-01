@@ -1,59 +1,205 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Proyecto 02 — API Académica con JWT
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Curso:** Tecnologías y Sistemas Web III (ITI-621) — Unidad V: Seguridad y control en los servicios web
+**Mecanismo:** JSON Web Token (JWT)
+**Responsable:** Integrante 2 — *(escribir nombre completo)*
+**Responsabilidad transversal:** Plantilla de colección Bruno (variables de entorno comunes)
+**Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL · Bruno · Fedora Linux
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 1. Descripción
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+API REST de consulta académica (estudiantes, materias y matrículas) protegida con **JWT**. El cliente se autentica una vez con correo y contraseña, recibe un token firmado y lo envía en cada petición con el header `Authorization: Bearer <token>`. El servidor valida la firma y la vigencia sin guardar sesión (autenticación *stateless*).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 2. Justificación del paquete: `php-open-source-saver/jwt-auth`
 
-## Learning Laravel
+- Es un fork mantenido de `tymon/jwt-auth`, que quedó sin mantenimiento activo y presenta problemas con versiones recientes de Laravel.
+- Es compatible con Laravel 11+ y con PHP 8.x.
+- Mantiene la misma API (`auth('api')->attempt()`, `refresh()`, `logout()`), lo que facilita la documentación existente.
+- Incluye blacklist, refresh de tokens y configuración por `.env`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 3. Requisitos
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Fedora con PHP 8.2+ (`php-pgsql`, `php-mbstring`, `php-xml`), Composer y Git
+- PostgreSQL 14+ (probado con 18.x)
+- Bruno (cliente de API)
 
-## Laravel Sponsors
+## 4. Instalación (Fedora)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+# 1. Dependencias del sistema
+sudo dnf install -y php php-cli php-pgsql php-mbstring php-xml php-process php-intl composer git unzip
 
-### Premium Partners
+# 2. Clonar el repositorio y entrar al proyecto
+git clone https://github.com/MoOnBGR/Taller-Autenticacion-APIs.git
+cd Taller-Autenticacion-APIs/Proyecto-02-JWT
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+# 3. Instalar dependencias PHP
+composer install
 
-## Contributing
+# 4. Variables de entorno
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Base de datos (PostgreSQL)
 
-## Code of Conduct
+```sql
+CREATE USER taller_auth WITH PASSWORD 'TallerAuth2026';
+ALTER USER taller_auth CREATEDB;
+CREATE DATABASE auth_jwt OWNER taller_auth;
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Configurar en `.env`:
 
-## Security Vulnerabilities
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=auth_jwt
+DB_USERNAME=taller_auth
+DB_PASSWORD=TallerAuth2026
+DB_SCHEMA=public
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+JWT_TTL=60
+JWT_REFRESH_TTL=20160
+JWT_ALGO=HS256
+JWT_BLACKLIST_ENABLED=true
+```
 
-## License
+> `pg_hba.conf` debe permitir autenticación `scram-sha-256` para `127.0.0.1/32`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Migrar y poblar datos
+
+```bash
+php artisan migrate --seed
+php artisan serve --port=8002
+```
+
+**Usuario de prueba:** `admin@coopelesca.test` / `Taller2026!` (la contraseña se guarda hasheada).
+
+## 5. Endpoints
+
+Base URL: `http://localhost:8002/api` — enviar siempre `Accept: application/json`.
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| POST | `/login` | No | Valida credenciales y devuelve el JWT |
+| POST | `/refresh` | Token | Emite un token nuevo (el anterior se invalida) |
+| GET | `/me` | JWT | Usuario autenticado |
+| POST | `/logout` | JWT | Invalida el token actual (blacklist) |
+| GET | `/estudiantes` | JWT | Lista de estudiantes |
+| GET | `/estudiantes/{id}` | JWT | Detalle de un estudiante |
+| GET | `/materias` | JWT | Lista de materias |
+| GET | `/matriculas` | JWT | Lista de matrículas |
+
+### Ejemplo de login
+
+```bash
+curl -X POST http://localhost:8002/api/login \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"email":"admin@coopelesca.test","password":"Taller2026!"}'
+```
+
+Respuesta `200`:
+
+```json
+{
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "token_type": "bearer",
+  "expires_in": 3600
+}
+```
+
+## 6. Estrategia de expiración e invalidación
+
+| Parámetro | Valor | Significado |
+|---|---|---|
+| `JWT_TTL` | 60 | El token de acceso vive 60 minutos |
+| `JWT_REFRESH_TTL` | 20160 | Ventana de 14 días para renovar un token (incluso expirado) |
+| `JWT_ALGO` | HS256 | Firma simétrica con `JWT_SECRET` |
+| `JWT_BLACKLIST_ENABLED` | true | Los tokens cerrados o renovados no se pueden reutilizar |
+
+- **Expiración:** al pasar `JWT_TTL`, el claim `exp` vence y el servidor responde `401`.
+- **Refresh:** `POST /refresh` devuelve un token nuevo y deja el anterior en la blacklist.
+- **Logout:** `auth('api')->logout()` agrega el identificador (`jti`) del token a la blacklist, almacenada en el *cache* de Laravel. Aunque el token no haya expirado, queda inutilizable.
+- **Blacklist:** se activa con `JWT_BLACKLIST_ENABLED=true` en el `.env`. Requiere un cache persistente (por defecto `database`, ya migrado).
+- **Ventaja y costo:** JWT evita consultar la base en cada petición, pero sin blacklist no se puede revocar antes de que expire; por eso se combina un TTL corto con blacklist.
+
+## 7. Seguridad aplicada
+
+- Contraseñas almacenadas con *hash* (cast `hashed` de Laravel).
+- `.env` y `JWT_SECRET` fuera del repositorio (`.gitignore`).
+- Respuestas `401` en JSON para token ausente, alterado, expirado o en blacklist.
+- Recomendado producción: HTTPS obligatorio, TTL corto y rotación de `JWT_SECRET`.
+
+## 8. Pruebas en Bruno
+
+Colección: `Bruno/JWT/` · Exportación: `Bruno/JWT.postman_collection.json`
+Environment `Local`: `base_url = http://localhost:8002/api`, `token`.
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Login con credenciales válidas | 200 + `access_token` | ✅ |
+| 2 | Login con contraseña incorrecta | 401 | ✅ |
+| 3 | GET `/me` con JWT válido | 200 | ✅ |
+| 4 | GET `/me` con un carácter del token alterado | 401 (firma inválida) | ✅ |
+| 5 | GET `/me` sin header `Authorization` | 401 | ✅ |
+| 6 | GET `/me` con token expirado (`JWT_TTL=1`) | 401 | ✅ |
+| 7 | GET `/estudiantes` con JWT válido | 200 | ✅ |
+| 8 | POST `/logout` y reutilizar el mismo token | 200, luego 401 (blacklist) | ✅ |
+| 9 | POST `/refresh` | 200 + token nuevo | ✅ |
+
+Capturas en: `Comparacion/Evidencias/jwt/`
+
+### Capturas de evidencia
+
+Las capturas están en `../Comparacion/Evidencias/jwt/`.
+
+| Prueba | Captura |
+|---|---|
+| Login correcto (200 + token) | ![Login OK](../Comparacion/Evidencias/jwt/01-login-ok.png) |
+| Login con contraseña incorrecta (401) | ![Login error](../Comparacion/Evidencias/jwt/02-login-clave-mala-401.png) |
+| GET `/me` con JWT válido (200) | ![Me OK](../Comparacion/Evidencias/jwt/03-me-ok.png) |
+| GET `/me` con token alterado (401) | ![Token alterado](../Comparacion/Evidencias/jwt/04-token-alterado-401.png) |
+| GET `/me` sin header Authorization (401) | ![Sin header](../Comparacion/Evidencias/jwt/05-sin-header-401.png) |
+| GET `/me` con token expirado (401) | ![Token expirado](../Comparacion/Evidencias/jwt/06-token-expirado-401.png) |
+| GET `/estudiantes` con JWT (200) | ![Estudiantes](../Comparacion/Evidencias/jwt/07-estudiantes-200.png) |
+| GET `/materias` con JWT (200) | ![Materias](../Comparacion/Evidencias/jwt/08-materias-200.png) |
+| POST `/refresh` (200) | ![Refresh](../Comparacion/Evidencias/jwt/09-refresh-200.png) |
+| POST `/logout` (200) | ![Logout](../Comparacion/Evidencias/jwt/10-logout-200.png) |
+| Token usado tras logout (401, blacklist) | ![Blacklist](../Comparacion/Evidencias/jwt/11-logout-blacklist-401.png) |
+
+## 9. Estructura relevante
+
+```
+Proyecto-02-JWT/
+├── app/Http/Controllers/AuthController.php
+├── app/Http/Controllers/EstudianteController.php
+├── app/Models/User.php              # implementa JWTSubject
+├── bootstrap/app.php                # rutas API y respuestas JSON
+├── config/auth.php                  # guard "api" con driver jwt
+├── config/jwt.php
+├── database/seeders/UserSeeder.php
+└── routes/api.php
+```
+
+## 10. Comparativa breve (aporte a la tabla del equipo)
+
+| Criterio | JWT en este proyecto |
+|---|---|
+| Estado del servidor | Sin sesión; el token lleva la identidad |
+| Revocación | Mediante blacklist (logout/refresh) |
+| Expiración | 60 min configurable |
+| Transporte | Header `Authorization: Bearer` |
+| Complejidad | Media: requiere paquete, secreto y manejo de refresh |
+| Riesgo principal | Robo del token hasta su expiración si no hay blacklist ni HTTPS |
+
+## 11. Problemas encontrados y soluciones
+
+- `Route [login] not defined` → se forzó respuesta JSON en `/api/*` en `bootstrap/app.php`.
+- `could not find driver` → instalar `php-pgsql` en Fedora.
+- Error de Lcobucci → usar `JWT_ALGO=HS256` y actualizar dependencias.
+- `install:api` instala Sanctum → se creó `routes/api.php` manualmente para no mezclar mecanismos.
