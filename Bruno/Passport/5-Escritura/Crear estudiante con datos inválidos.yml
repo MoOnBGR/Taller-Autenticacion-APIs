@@ -1,0 +1,21 @@
+info:
+  name: Crear estudiante con datos inválidos
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/estudiantes"
+  body:
+    type: json
+    data: '  {"nombre": "", "correo": "no-es-correo"}'
+  auth:
+    type: bearer
+    token: "{{token_full}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

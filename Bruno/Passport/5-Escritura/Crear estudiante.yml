@@ -1,0 +1,28 @@
+info:
+  name: Crear estudiante
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/estudiantes"
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Ana",
+        "apellidos": "Prueba Mora",
+        "correo": "ana{{$randomInt}}@correo.com",
+        "identificacion": "{{$randomInt}}",
+        "fecha_nacimiento": "2002-05-14"
+      }
+  auth:
+    type: bearer
+    token: "{{token_full}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
