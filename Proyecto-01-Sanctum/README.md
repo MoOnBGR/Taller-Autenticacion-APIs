@@ -1,59 +1,103 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API Académica — Sanctum
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Proyecto 01 del Taller de Autenticación APIs (ITI-621, UTN).
+Mecanismo: **tokens personales con Laravel Sanctum**.
 
-## About Laravel
+## Tecnologías
+- Laravel 12 (se usa en lugar de Laravel 13 porque Laravel 13 aún no es versión estable; Laravel 12 es la versión actual sin advisories de seguridad).
+- PHP 8.2+
+- PostgreSQL 14+
+- Laravel Sanctum 4
+- Bruno como cliente de API (herramienta equivalente a Postman).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Instalación
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Clonar y entrar al proyecto:
+   ```
+   git clone https://github.com/MoOnBGR/Taller-Autenticacion-APIs.git
+   cd Taller-Autenticacion-APIs/Proyecto-01-Sanctum
+   ```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+2. Instalar dependencias:
+   ```
+   composer install
+   ```
 
-## Learning Laravel
+3. Copiar `.env.example` a `.env` y ajustar las credenciales de PostgreSQL:
+   ```
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=auth_sanctum
+   DB_USERNAME=postgres
+   DB_PASSWORD=tu_password
+   ```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+4. Crear la base en PostgreSQL:
+   ```sql
+   CREATE DATABASE auth_sanctum;
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+5. Generar la llave y migrar con datos de prueba:
+   ```
+   php artisan key:generate
+   php artisan migrate --seed
+   ```
 
-## Laravel Sponsors
+6. Levantar el servidor:
+   ```
+   php artisan serve
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Credenciales de prueba
+- Email: `admin@taller.cr`
+- Password: `Taller2026`
 
-### Premium Partners
+## Endpoints
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/api/login` | Público | Autenticación por email + password |
+| POST | `/api/logout` | Protegido | Revoca el token actual |
+| GET | `/api/me` | Protegido | Devuelve el usuario autenticado |
+| GET | `/api/estudiantes` | Protegido | Lista estudiantes |
+| GET | `/api/estudiantes/{id}` | Protegido | Detalle de estudiante |
+| POST | `/api/estudiantes` | Protegido | Crear estudiante |
+| GET | `/api/materias` | Protegido | Lista materias |
+| GET | `/api/matriculas` | Protegido | Lista matrículas con relaciones |
 
-## Contributing
+## Flujo Sanctum
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. El cliente envía email + password a `POST /api/login`.
+2. Si son válidas, el servidor genera un token con `$user->createToken()->plainTextToken` y lo devuelve.
+3. El cliente usa el token en cada request en el header `Authorization: Bearer <token>`.
+4. El middleware `auth:sanctum` valida el token contra la tabla `personal_access_tokens`.
+5. `POST /api/logout` elimina el token actual con `$user->currentAccessToken()->delete()`.
 
-## Code of Conduct
+## Pruebas realizadas
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Colección Bruno: `../Bruno/Sanctum/` (archivos `.bru` versionados en Git).
+Evidencias: `../Comparacion/Evidencias/sanctum/`.
 
-## Security Vulnerabilities
+**Pruebas positivas:**
+- Login con credenciales válidas → 200 + token
+- GET `/me` con token válido → 200
+- GET `/estudiantes`, `/materias`, `/matriculas` → 200
+- GET `/estudiantes/{id}` → 200
+- POST `/estudiantes` → 201
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**Pruebas negativas:**
+- Login con password incorrecto → 422
+- GET `/estudiantes` sin token → 401
+- GET `/estudiantes` con token inválido → 401
+- Logout (200) seguido de GET `/me` → 401 (token revocado correctamente)
 
-## License
+## Decisiones técnicas
+- **Laravel 12** en lugar de Laravel 13 por disponibilidad de versión estable al momento del trabajo.
+- **PostgreSQL** con una base por proyecto para mantener los 5 proyectos del taller independientes.
+- **Bruno** como cliente de API en lugar de Postman, porque guarda las colecciones como archivos `.bru` versionables en Git junto al código.
+- Las contraseñas se almacenan con `bcrypt` (hashing nativo de Laravel) mediante el cast `'password' => 'hashed'` del modelo `User`.
+- Las rutas protegidas se agrupan con el middleware `auth:sanctum` en `routes/api.php`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Integrante responsable
+Mariángel Artavia Rojas
