@@ -1,0 +1,19 @@
+info:
+  name: GET me
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://127.0.0.1:8000/api/me
+  auth:
+    type: basic
+    username: basic@test.com
+    password: password123
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
