@@ -1,0 +1,6 @@
+name: Local
+variables:
+  - name: base_url
+    value: http://localhost:8002/api
+  - name: token
+    value: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDIvYXBpL2xvZ2luIiwiaWF0IjoxNzk2MDkzMzQ1LCJleHAiOjE3OTYwOTY5NDUsIm5iZiI6MTc5NjA5MzM0NSwianRpIjoiYWV1N1U4VWlzMEVoN1hVSSIsInN1YiI6IjEiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.Ugasc_gx133U-kp6Q0TIcIXKhpBODuQ_0VcLKSj5UN8
