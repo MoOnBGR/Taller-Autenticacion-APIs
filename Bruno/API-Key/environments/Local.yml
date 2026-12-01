@@ -1,0 +1,12 @@
+name: Local
+variables:
+  - name: base_url
+    value: http://localhost:8004/api
+    description: ""
+  - name: site_url
+    value: http://localhost:8004
+    description: ""
+  - secret: true
+    name: api_key
+  - secret: true
+    name: api_key_otra_app

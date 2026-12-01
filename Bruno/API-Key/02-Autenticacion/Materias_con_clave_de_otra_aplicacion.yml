@@ -1,0 +1,19 @@
+info:
+  name: Materias_con_clave_de_otra_aplicacion
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: http://localhost:8004/api/materias
+  headers:
+    - name: X-API-Key
+      value: "{{api_key_otra_app}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

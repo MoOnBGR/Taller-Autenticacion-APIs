@@ -1,0 +1,30 @@
+info:
+  name: Crear_estudiante_valido
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8004/api/estudiantes
+  headers:
+    - name: X-API-Key
+      value: "{{api_key}}"
+      disabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Ana",
+        "apellidos": "Mora Solis",
+        "correo": "ana@example.com",
+        "identificacion": "1-1111-1111",
+        "fecha_nacimiento": "2000-05-10"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
