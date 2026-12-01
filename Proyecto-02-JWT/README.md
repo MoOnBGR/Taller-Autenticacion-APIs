@@ -2,7 +2,7 @@
 
 **Curso:** Tecnologías y Sistemas Web III (ITI-621) — Unidad V: Seguridad y control en los servicios web
 **Mecanismo:** JSON Web Token (JWT)
-**Responsable:** Integrante 2 — *(escribir nombre completo)*
+**Responsable:** Integrante 2 — Barbara Garay Ruiz 
 **Responsabilidad transversal:** Plantilla de colección Bruno (variables de entorno comunes)
 **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL · Bruno · Fedora Linux
 
