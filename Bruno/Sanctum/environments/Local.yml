@@ -1,0 +1,10 @@
+name: Local
+variables:
+  - name: base_url
+    value: http://127.0.0.1:8000/api
+  - name: token
+    value: 3|jfAl9OL6q5fLzpBbhjyj29a2wxQ1V4h3aQV8qEU142d4814b
+  - name: email
+    value: admin@taller.cr
+  - name: password
+    value: Taller2026

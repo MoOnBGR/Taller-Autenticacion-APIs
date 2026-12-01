@@ -1,0 +1,33 @@
+info:
+  name: Estudiante
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{base_url}}/estudiantes"
+  headers:
+    - name: Accept
+      value: application/json
+    - name: Content-Type
+      value: application/json
+    - name: Authorization
+      value: Bearer {{token}}
+  body:
+    type: json
+    data: |-
+      {
+        "nombre": "Prueba Nuevo",
+        "apellidos": "Estudiante Taller",
+        "correo": "prueba.nuevo@est.utn.ac.cr",
+        "identificacion": "119990001",
+        "fecha_nacimiento": "2002-05-20"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
